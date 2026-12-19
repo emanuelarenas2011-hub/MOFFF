@@ -1,0 +1,50 @@
+name: Build MOFF APK
+
+on:
+  workflow_dispatch:
+  push:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Abrir el zip
+        run: unzip -o Mofffff.zip
+      - name: Arreglar version de Java
+        run: |
+          cat >> MOFF_Android/app/build.gradle.kts <<'EOF'
+
+          android {
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
+          }
+
+          kotlin {
+              compilerOptions {
+                  jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+              }
+          }
+          EOF
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Aceptar licencias de Android
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+      - name: Compilar APK
+        working-directory: MOFF_Android
+        run: gradle assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MOFF-APK
+          path: MOFF_Android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
